@@ -10,7 +10,8 @@
   var $$ = Y.$$;
   var C = window.YAMO_COUNTRIES;
 
-  var state = { mode: 'login', method: 'email', otpSentTo: null, resendTimer: null };
+  var state = { mode: 'login', method: 'email' };
+  var PHONE_LOGIN_DOMAIN = 'telephone.yamo.pro';
   if (!(window.YAMO_CONFIG || {}).PHONE_AUTH_ENABLED) {
     var methodSwitch = document.getElementById('method-switch');
     if (methodSwitch) methodSwitch.style.display = 'none';
@@ -72,18 +73,17 @@
     $('#auth-sub').textContent = signup
       ? 'Inscription gratuite. Tu compléteras ton profil juste après.'
       : 'Connecte-toi pour retrouver tes matchs et tes conversations.';
-    $('#form-email').style.display = state.method === 'email' ? '' : 'none';
-    $('#form-phone').style.display = state.method === 'phone' ? '' : 'none';
+    var phone = state.method === 'phone';
+    $('#f-email').style.display = phone ? 'none' : '';
+    $('#f-phone').style.display = phone ? '' : 'none';
+    $('#phone-hint').style.display = phone && signup ? '' : 'none';
     $('#f-confirm').style.display = signup ? '' : 'none';
     $('#pw-hint').style.display = signup ? '' : 'none';
-    $('#forgot-row').style.display = signup ? 'none' : 'flex';
+    $('#forgot-row').style.display = signup || phone ? 'none' : 'flex';
     $('#consent-email').style.display = signup ? '' : 'none';
-    $('#consent-phone').style.display = signup ? '' : 'none';
     $('#password').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
     $('#submit-email').textContent = signup ? 'Créer mon compte' : 'Se connecter';
-    if (!state.otpSentTo) $('#submit-phone').textContent = 'Recevoir le code';
     showError('email-error', '');
-    showError('phone-error', '');
   }
 
   function fullPhone() {
@@ -95,87 +95,25 @@
     return '+' + dial + digits;
   }
 
-  function startResendCooldown(seconds) {
-    var left = seconds;
-    var btn = $('#resend');
-    btn.disabled = true;
-    clearInterval(state.resendTimer);
-    $('#resend-timer').textContent = '(' + left + ' s)';
-    state.resendTimer = setInterval(function () {
-      left -= 1;
-      if (left <= 0) {
-        clearInterval(state.resendTimer);
-        btn.disabled = false;
-        $('#resend-timer').textContent = '';
-      } else {
-        $('#resend-timer').textContent = '(' + left + ' s)';
-      }
-    }, 1000);
-  }
-
-  async function sendCode() {
-    var phone = fullPhone();
-    if (!/^\+\d{8,15}$/.test(phone)) {
-      showError('phone-error', 'Numéro invalide. Vérifie l’indicatif et le numéro.');
-      return;
-    }
-    if (state.mode === 'signup' && !$('#consent-phone-box').checked) {
-      showError('phone-error', "Tu dois accepter les conditions d'utilisation et la politique de confidentialité.");
-      return;
-    }
-    var btn = $('#submit-phone');
-    Y.setBusy(btn, true, 'Envoi…');
-    var res = await sb.auth.signInWithOtp({
-      phone: phone,
-      options: {
-        shouldCreateUser: state.mode === 'signup',
-        channel: 'sms',
-        data: state.mode === 'signup' ? consentMetadata() : undefined,
-      },
-    });
-    Y.setBusy(btn, false);
-    if (res.error) {
-      var code = Y.errorCode(res.error);
-      if (state.mode === 'login' && /signups not allowed|user not found/i.test(res.error.message || '')) {
-        showError('phone-error', "Aucun compte avec ce numéro. Choisis « Créer un compte ».");
-      } else {
-        showError('phone-error', Y.toUserMessage(code ? { code: code } : res.error, "Le code n'a pas pu être envoyé. Réessaie dans un instant."));
-      }
-      return;
-    }
-    state.otpSentTo = phone;
-    $('#otp-zone').style.display = '';
-    $('#submit-phone').textContent = 'Valider le code';
-    $('#otp').focus();
-    startResendCooldown(60);
-    Y.toast('Code envoyé au ' + phone);
-  }
-
-  async function verifyCode() {
-    var token = String($('#otp').value || '').replace(/\D/g, '');
-    if (token.length !== 6) {
-      showError('phone-error', 'Saisis les 6 chiffres du code.');
-      return;
-    }
-    var btn = $('#submit-phone');
-    Y.setBusy(btn, true, 'Vérification…');
-    var res = await sb.auth.verifyOtp({ phone: state.otpSentTo, token: token, type: 'sms' });
-    Y.setBusy(btn, false);
-    if (res.error) {
-      showError('phone-error', 'Code invalide ou expiré. Demande un nouveau code.');
-      return;
-    }
-    goToApp();
-  }
-
   async function submitEmail(event) {
     event.preventDefault();
     showError('email-error', '');
-    var email = String($('#email').value || '').trim().toLowerCase();
     var password = $('#password').value || '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showError('email-error', 'Adresse e-mail invalide.');
-      return;
+    var email;
+    var phoneNumber = null;
+    if (state.method === 'phone') {
+      phoneNumber = fullPhone();
+      if (!/^\+\d{8,15}$/.test(phoneNumber)) {
+        showError('email-error', 'Numéro invalide. Vérifie l’indicatif et le numéro.');
+        return;
+      }
+      email = phoneNumber.replace(/\D/g, '') + '@' + PHONE_LOGIN_DOMAIN;
+    } else {
+      email = String($('#email').value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError('email-error', 'Adresse e-mail invalide.');
+        return;
+      }
     }
     var btn = $('#submit-email');
     if (state.mode === 'login') {
@@ -184,7 +122,9 @@
       var login = await sb.auth.signInWithPassword({ email: email, password: password });
       Y.setBusy(btn, false);
       if (login.error) {
-        showError('email-error', Y.toUserMessage(login.error, 'Connexion impossible. Vérifie ton e-mail et ton mot de passe.'));
+        showError('email-error', Y.toUserMessage(login.error, phoneNumber
+          ? 'Connexion impossible. Vérifie ton numéro et ton mot de passe.'
+          : 'Connexion impossible. Vérifie ton e-mail et ton mot de passe.'));
         return;
       }
       goToApp();
@@ -208,7 +148,10 @@
     var signup = await sb.auth.signUp({
       email: email,
       password: password,
-      options: { data: consentMetadata(), emailRedirectTo: siteBase() + 'app.html' },
+      options: {
+        data: phoneNumber ? Object.assign(consentMetadata(), { signup_phone: phoneNumber }) : consentMetadata(),
+        emailRedirectTo: siteBase() + 'app.html',
+      },
     });
     Y.setBusy(btn, false);
     if (signup.error) {
@@ -217,6 +160,10 @@
     }
     if (signup.data && signup.data.session) {
       goToApp();
+      return;
+    }
+    if (phoneNumber) {
+      info('Compte créé', 'Ton compte est prêt. Connecte-toi avec ton numéro et ton mot de passe.');
       return;
     }
     info('Vérifie ta boîte mail', 'Nous avons envoyé un lien de confirmation à ' + email + '. Ouvre-le pour activer ton compte, puis connecte-toi.');
@@ -273,19 +220,6 @@
       b.addEventListener('click', function () { state.method = b.getAttribute('data-method'); render(); });
     });
     $('#form-email').addEventListener('submit', submitEmail);
-    $('#form-phone').addEventListener('submit', function (event) {
-      event.preventDefault();
-      showError('phone-error', '');
-      if (state.otpSentTo) verifyCode(); else sendCode();
-    });
-    $('#phone').addEventListener('input', function () {
-      if (state.otpSentTo) {
-        state.otpSentTo = null;
-        $('#otp-zone').style.display = 'none';
-        $('#submit-phone').textContent = 'Recevoir le code';
-      }
-    });
-    $('#resend').addEventListener('click', function () { state.otpSentTo = null; sendCode(); });
     $('#forgot').addEventListener('click', forgotPassword);
     $('#form-reset').addEventListener('submit', submitReset);
     $('#info-back').addEventListener('click', function () { show('auth-main'); render(); });

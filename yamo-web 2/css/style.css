@@ -44,7 +44,7 @@
 
 html { scroll-behavior: smooth; }
 
-html, body { overflow-x: hidden; max-width: 100%; }
+html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 body {
   margin: 0;
@@ -1038,7 +1038,8 @@ section.pad { padding: 92px 0; }
   .app-side .logo { padding-top: calc(10px + env(safe-area-inset-top)); }
   .app-side { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .app-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
+  html { overscroll-behavior-y: contain; }
+  html, body { -webkit-tap-highlight-color: transparent; }
   body { user-select: none; }
   input, textarea { user-select: text; }
 }

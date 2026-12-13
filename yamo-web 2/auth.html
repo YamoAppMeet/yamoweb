@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Connexion et inscription · Yamo</title>
-<meta name="description" content="Connecte-toi à Yamo ou crée ton compte avec ton adresse e-mail. Le même compte que dans l'application.">
+<meta name="description" content="Connecte-toi à Yamo ou crée ton compte avec ton e-mail ou ton numéro de téléphone. Le même compte que dans l'application.">
 <link rel="canonical" href="https://yamo.pro/auth.html">
 <meta name="theme-color" content="#E88D91">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,9 +60,17 @@
         <p id="auth-sub">Connecte-toi pour retrouver tes matchs et tes conversations.</p>
 
         <form id="form-email" novalidate>
-          <div class="field">
+          <div class="field" id="f-email">
             <label for="email">Adresse e-mail</label>
-            <input type="email" id="email" autocomplete="email" placeholder="toi@exemple.com" required>
+            <input type="email" id="email" autocomplete="email" placeholder="toi@exemple.com">
+          </div>
+          <div class="field" id="f-phone" style="display:none;">
+            <label for="phone">Numéro de téléphone</label>
+            <div class="phone-row">
+              <select id="country" aria-label="Indicatif du pays"></select>
+              <input type="tel" id="phone" inputmode="tel" autocomplete="tel-national" placeholder="07 00 00 00 00">
+            </div>
+            <div class="hint" id="phone-hint" style="display:none;">Ton numéro sert d'identifiant. Garde bien ton mot de passe : il ne peut pas être réinitialisé par SMS pour le moment.</div>
           </div>
           <div class="field">
             <label for="password">Mot de passe</label>
@@ -84,32 +92,6 @@
           <button type="submit" class="btn btn-primary btn-block" id="submit-email">Se connecter</button>
         </form>
 
-        <form id="form-phone" novalidate style="display:none;">
-          <div class="field">
-            <label for="phone">Numéro de téléphone</label>
-            <div class="phone-row">
-              <select id="country" aria-label="Indicatif du pays"></select>
-              <input type="tel" id="phone" inputmode="tel" autocomplete="tel-national" placeholder="07 00 00 00 00" required>
-            </div>
-            <div class="hint">Un code à 6 chiffres te sera envoyé par SMS.</div>
-          </div>
-          <div id="otp-zone" style="display:none;">
-            <div class="field">
-              <label for="otp">Code reçu par SMS</label>
-              <input type="text" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
-            </div>
-            <div class="otp-resend">
-              <button type="button" class="link-btn" id="resend" disabled>Renvoyer le code</button>
-              <span id="resend-timer" class="muted"></span>
-            </div>
-          </div>
-          <label class="adult-check" id="consent-phone" style="display:none;">
-            <input type="checkbox" id="consent-phone-box">
-            <span>J'ai 18 ans ou plus et j'accepte les <a href="cgu.html" target="_blank" class="link-inline">conditions d'utilisation</a> et la <a href="confidentialite.html" target="_blank" class="link-inline">politique de confidentialité</a>.</span>
-          </label>
-          <p class="form-error" id="phone-error" role="alert"></p>
-          <button type="submit" class="btn btn-primary btn-block" id="submit-phone" style="margin-top:18px;">Recevoir le code</button>
-        </form>
       </div>
 
       <div id="auth-reset" style="display:none;">
