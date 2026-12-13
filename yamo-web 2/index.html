@@ -91,9 +91,7 @@
 </head>
 <body>
 
-<div id="demo-banner" class="demo-banner hidden">
-  Version de démonstration : les profils affichés sont fictifs.
-</div>
+
 
 <header class="site-header">
   <div class="wrap">
@@ -109,8 +107,8 @@
       <a href="#faq">Questions</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn-ghost btn-sm" href="auth.html" data-go="login">Se connecter</a>
-      <a class="btn btn-primary btn-sm" href="auth.html" data-go="signup">S'inscrire</a>
+      <a class="btn btn-ghost btn-sm" href="auth.html">Se connecter</a>
+      <a class="btn btn-primary btn-sm" href="auth.html?mode=signup">S'inscrire</a>
       <button class="burger" id="burger" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -136,8 +134,8 @@
         Vous voyez qui habite dans votre ville, vous likez, et si c'est réciproque, la discussion s'ouvre.
       </p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="auth.html" data-go="signup">Créer mon compte</a>
-        <a class="btn btn-ghost" href="app.html" data-go="app">Voir à quoi ça ressemble</a>
+        <a class="btn btn-primary" href="auth.html?mode=signup">Créer mon compte</a>
+        <a class="btn btn-ghost" href="auth.html">J'ai déjà un compte</a>
       </div>
       <div class="hero-stats">
         <div><strong>7 jours</strong><span>d'essai gratuit</span></div>
@@ -215,7 +213,7 @@
     <div class="section-head">
       <div class="eyebrow">Comment ça marche</div>
       <h2>Inscrit en deux minutes</h2>
-      <p>Une adresse e-mail ou un numéro WhatsApp suffit pour commencer.</p>
+      <p>Une adresse e-mail ou un numéro de téléphone suffit pour commencer.</p>
     </div>
     <div class="steps">
       <div class="step">
@@ -250,25 +248,23 @@
         <div class="price">3 000 F</div>
         <div class="per">3 000 F par mois</div>
         <ul>
-          <li>Voir 1 like reçu, les autres floutés</li>
-          <li>Répondre à 1 like</li>
-          <li>Photo principale des profils</li>
+          <li>Likes et messages avec tes matchs</li>
+          <li>Voir qui t'a liké</li>
+          <li>Statuts : lecture et publication</li>
           <li>Super Like, message direct et boosts en option</li>
         </ul>
-        <a class="btn btn-ghost btn-block" href="auth.html" data-plan="MONTHLY">Choisir</a>
+        <a class="btn btn-ghost btn-block" href="auth.html?mode=signup">Choisir</a>
       </div>
       <div class="plan">
         <h4>3 mois</h4>
         <div class="price">9 000 F</div>
         <div class="per">3 000 F par mois</div>
         <ul>
-          <li>Voir tous ceux qui vous ont liké</li>
-          <li>Répondre à 5 likes</li>
-          <li>Toutes les photos des profils</li>
-          <li>Badge Membre</li>
-          <li>Accès aux communautés</li>
+          <li>Tout ce qu'il y a dans 1 mois</li>
+          <li>Mode invisible limité (hommes)</li>
+          <li>Super Like, message direct et boosts en option</li>
         </ul>
-        <a class="btn btn-ghost btn-block" href="auth.html" data-plan="QUARTERLY">Choisir</a>
+        <a class="btn btn-ghost btn-block" href="auth.html?mode=signup">Choisir</a>
       </div>
       <div class="plan best">
         <span class="tag">2 500 F par mois</span>
@@ -277,12 +273,10 @@
         <div class="per">2 500 F par mois</div>
         <ul>
           <li>Tout ce qu'il y a dans 3 mois</li>
-          <li>Répondre à tous vos likes</li>
           <li>Mode invisible</li>
-          <li>Message direct inclus</li>
-          <li>2 boosts offerts</li>
+          <li>Création de communautés</li>
         </ul>
-        <a class="btn btn-primary btn-block" href="auth.html" data-plan="BIANNUAL">Choisir</a>
+        <a class="btn btn-primary btn-block" href="auth.html?mode=signup">Choisir</a>
       </div>
       <div class="plan">
         <h4>12 mois</h4>
@@ -290,15 +284,16 @@
         <div class="per">2 500 F par mois</div>
         <ul>
           <li>Tout ce qu'il y a dans 6 mois</li>
-          <li>5 boosts offerts</li>
+          <li>Le meilleur prix au mois</li>
         </ul>
-        <a class="btn btn-ghost btn-block" href="auth.html" data-plan="ANNUAL">Choisir</a>
+        <a class="btn btn-ghost btn-block" href="auth.html?mode=signup">Choisir</a>
       </div>
     </div>
 
     <p class="pricing-note">
-      <strong>Pour les femmes, c'est plus simple :</strong> un seul abonnement à 3 000 F par mois, qui débloque tout
-      (likes reçus, toutes les photos, mode invisible, communautés, badge). Vous l'arrêtez quand vous voulez.
+      <strong>Pour les femmes :</strong> découvrir les profils, liker et discuter avec ses matchs est gratuit, sans limite de durée.
+      L'abonnement 1 mois à 3 000 F débloque le reste. Hommes : 7 jours d'essai gratuits à l'inscription.
+      Sur le site, le paiement est unique (Mobile Money ou carte) et ne se renouvelle pas automatiquement.
     </p>
 
     <div style="margin-top:56px;">
@@ -445,8 +440,8 @@
       <div>
         <h5>Compte</h5>
         <ul>
-          <li><a href="auth.html" data-go="login">Se connecter</a></li>
-          <li><a href="auth.html" data-go="signup">Créer un compte</a></li>
+          <li><a href="auth.html">Se connecter</a></li>
+          <li><a href="auth.html?mode=signup">Créer un compte</a></li>
         </ul>
       </div>
     </div>
@@ -459,11 +454,8 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="js/config.js"></script>
-<script src="js/analytics.js"></script>
-<script src="js/data.js"></script>
-<script src="js/app.js"></script>
-<script src="js/block.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/home.js"></script>
 <div id="install-bar" class="install-bar hidden">
   <img src="assets/logo-192.png" alt="" width="38" height="38">
   <div><strong>Installer Yamo</strong><span>Ouvrez le site comme une app, plein écran.</span></div>
