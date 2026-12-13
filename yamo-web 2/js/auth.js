@@ -11,6 +11,10 @@
   var C = window.YAMO_COUNTRIES;
 
   var state = { mode: 'login', method: 'email', otpSentTo: null, resendTimer: null };
+  if (!(window.YAMO_CONFIG || {}).PHONE_AUTH_ENABLED) {
+    var methodSwitch = document.getElementById('method-switch');
+    if (methodSwitch) methodSwitch.style.display = 'none';
+  }
 
   var params = new URLSearchParams(location.search);
   if (params.get('mode') === 'signup') state.mode = 'signup';
