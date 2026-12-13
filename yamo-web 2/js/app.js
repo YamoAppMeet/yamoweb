@@ -334,10 +334,6 @@
       const dest = b.getAttribute('data-go');
       window.location.href = dest === 'app' ? 'app.html' : 'auth.html';
     }));
-    $$('[data-page="legal"]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      toast('Les mentions légales seront ajoutées avant la mise en ligne.');
-    }));
 
     const burger = $('#burger');
     const menu = $('#mobile-menu');
@@ -371,7 +367,7 @@
 
   function renderFeatures() {
     const grid = $('#feat-grid');
-    if (!grid) return;
+    if (!grid || grid.children.length) return;
     const feats = [
       { icon: 'flame', t: 'Découverte par glissement', d: 'Parcourez les profils un par un et indiquez ceux qui vous plaisent. Filtrez par âge, ville et distance.' },
       { icon: 'shield', t: 'Vérification d\'identité', d: 'Les profils qui le souhaitent obtiennent un badge de vérification, pour des rencontres plus sûres.' },
@@ -390,7 +386,7 @@
 
   function renderSecurity() {
     const grid = $('#securite-grid');
-    if (!grid) return;
+    if (!grid || grid.children.length) return;
     const items = (DEMO.AVANTAGES || []).map((a) => `
       <div class="feat">
         <div class="ic">${ICONS[a.icon] || ICONS.shield}</div>
@@ -403,6 +399,7 @@
   function renderPricing() {
     const grid = $('#pricing-grid');
     if (!grid) return;
+    if (grid.children.length) return;
     const plans = DEMO.PLANS || [];
     const features = [
       'Likez et matchez sans limite',

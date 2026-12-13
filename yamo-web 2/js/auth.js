@@ -167,7 +167,7 @@
     $('#f-confirm').style.display = m === 'signup' ? 'block' : 'none';
     $('#pw-hint').style.display = m === 'signup' ? 'block' : 'none';
     $('#fp-name').style.display = m === 'signup' ? 'block' : 'none';
-    ['#fp-gender', '#fp-loc', '#fe-gender', '#fe-loc'].forEach((sel) => {
+    ['#fp-gender', '#fp-loc', '#fe-gender', '#fe-loc', '#f-adult-email', '#f-adult-phone'].forEach((sel) => {
       const el = $(sel); if (el) el.style.display = m === 'signup' ? 'block' : 'none';
     });
     $('#password').setAttribute('autocomplete', m === 'signup' ? 'new-password' : 'current-password');
@@ -265,6 +265,7 @@
     if (mode === 'signup') {
       if (!$('#ph-gender').value) return toast('Indiquez si vous êtes un homme ou une femme.');
       if (!chosenCity($('#ph-city'), 'ph-city-free', $('#ph-country'))) return toast('Choisissez votre ville.');
+      if (!$('#adult-phone').checked) return toast('Yamo est réservé aux personnes de 18 ans et plus. Cochez la case pour continuer.');
     }
 
     busy = true;
@@ -375,6 +376,7 @@
       if (mode === 'signup') {
         if (!$('#em-gender').value) return toast('Indiquez si vous êtes un homme ou une femme.');
         if (!chosenCity($('#em-city'), 'em-city-free', $('#em-country'))) return toast('Choisissez votre ville.');
+        if (!$('#adult-email').checked) return toast('Yamo est réservé aux personnes de 18 ans et plus. Cochez la case pour continuer.');
       }
 
       if (DEMO) {
@@ -451,10 +453,6 @@
 
     $('#continue-guest').addEventListener('click', () => { window.location.href = 'app.html'; });
 
-    $$('[data-page="legal"]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      toast('Les mentions légales seront ajoutées avant la mise en ligne.');
-    }));
 
     /* --- Indicatifs : la liste vient de la liste des pays, pour rester cohérente --- */
     (function fillDials() {

@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yamo — Connexion</title>
+<title>Connexion et inscription · Yamo</title>
+<meta name="description" content="Connectez-vous à Yamo ou créez votre compte avec votre e-mail ou votre numéro WhatsApp. 7 jours d'essai gratuit.">
+<link rel="canonical" href="https://yamo.pro/auth.html">
 <meta name="theme-color" content="#E88D91">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,10 +31,10 @@
       <span>Yamo</span>
     </a>
     <h2>Une vraie rencontre<br>commence ici.</h2>
-    <p>Rejoignez des milliers de personnes qui cherchent une relation sincère, près de chez elles.</p>
+    <p>Inscription gratuite, 7 jours d'essai. Ensuite, c'est vous qui décidez.</p>
     <div class="quotes">
-      <div class="quote">« J'ai rencontré quelqu'un de sincère dès la première semaine. Les profils sont vraiment vérifiés. »<strong>— Awa, Abidjan</strong></div>
-      <div class="quote">« Enfin une application où l'on peut discuter sans se demander si la personne est réelle. »<strong>— Yao, Bouaké</strong></div>
+      <div class="quote">La discussion ne s'ouvre que si le like est réciproque : personne ne peut vous écrire sans votre accord.</div>
+      <div class="quote">Ne transférez jamais d'argent à quelqu'un rencontré ici. Un doute sur un profil ? Signalez-le, on s'en occupe.</div>
     </div>
   </div>
 
@@ -105,6 +107,10 @@
         <div style="display:flex;justify-content:flex-end;margin:-6px 0 18px;">
           <button type="button" class="link-btn" id="forgot">Mot de passe oublié ?</button>
         </div>
+        <label class="adult-check" id="f-adult-email" style="display:none;">
+          <input type="checkbox" id="adult-email">
+          <span>J'ai 18 ans ou plus et j'accepte les <a href="cgu.html" target="_blank" class="link-inline">conditions d'utilisation</a> et la <a href="confidentialite.html" target="_blank" class="link-inline">politique de confidentialité</a>.</span>
+        </label>
         <button type="submit" class="btn btn-primary btn-block" id="submit-email">Se connecter</button>
       </form>
 
@@ -165,6 +171,10 @@
           </div>
         </div>
 
+        <label class="adult-check" id="f-adult-phone" style="display:none;">
+          <input type="checkbox" id="adult-phone">
+          <span>J'ai 18 ans ou plus et j'accepte les <a href="cgu.html" target="_blank" class="link-inline">conditions d'utilisation</a> et la <a href="confidentialite.html" target="_blank" class="link-inline">politique de confidentialité</a>.</span>
+        </label>
         <button type="submit" class="btn btn-primary btn-block" id="submit-phone" style="margin-top:18px;">
           Recevoir le code sur WhatsApp
         </button>
@@ -179,8 +189,8 @@
       </button>
 
       <p class="auth-note">
-        En continuant, vous acceptez nos <a href="#" class="link-inline" data-page="legal">conditions d'utilisation</a>
-        et notre <a href="#" class="link-inline" data-page="legal">politique de confidentialité</a>.
+        En continuant, vous acceptez nos <a href="cgu.html" class="link-inline">conditions d'utilisation</a>
+        et notre <a href="confidentialite.html" class="link-inline">politique de confidentialité</a>.
       </p>
     </div>
   </div>

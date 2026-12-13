@@ -261,10 +261,10 @@ window.YAMO_DEMO = (function () {
   ];
 
   const AVANTAGES = [
-    { icon: 'shield', label: 'Profils vérifiés', desc: 'Chaque profil sérieux passe une vérification d\'identité avant d\'être certifié.' },
+    { icon: 'shield', label: 'Vérification d\'identité', desc: 'Pièce d\'identité et selfie, contrôlés par l\'équipe. Ces documents ne sont jamais montrés aux autres membres.' },
     { icon: 'lock', label: 'Données protégées', desc: 'Vos photos et conversations restent privées. Vous pouvez les exporter ou les supprimer.' },
     { icon: 'users', label: 'Communautés', desc: 'Rejoignez des groupes par centre d\'intérêt et rencontrez des gens qui vous ressemblent.' },
-    { icon: 'zap', label: 'Sans faux profils', desc: 'Chaque photo est contrôlée. Signalez en un clic, nous agissons.' },
+    { icon: 'flag', label: 'Signalement et blocage', desc: 'Un bouton sur chaque profil et chaque conversation. L\'équipe examine les signalements.' },
   ];
 
   return {

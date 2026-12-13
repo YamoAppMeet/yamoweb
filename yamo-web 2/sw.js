@@ -1,7 +1,7 @@
 /* Service worker : permet d'installer Yamo comme une app et de l'ouvrir hors connexion */
-const CACHE = 'yamo-v4';
+const CACHE = 'yamo-v5';
 const FILES = [
-  './', './index.html', './app.html', './auth.html',
+  './', './index.html', './app.html', './auth.html', './cgu.html', './confidentialite.html',
   './css/style.css',
   './js/config.js', './js/data.js', './js/app.js', './js/auth.js', './js/moderation.js', './js/countries.js',
   './admin.html',
