@@ -79,7 +79,10 @@
     $('#phone-hint').style.display = phone && signup ? '' : 'none';
     $('#f-confirm').style.display = signup ? '' : 'none';
     $('#pw-hint').style.display = signup ? '' : 'none';
-    $('#forgot-row').style.display = signup || phone ? 'none' : 'flex';
+    if (signup || !phone) state.recover = false;
+    $('#f-recovery').style.display = phone && (signup || state.recover) ? '' : 'none';
+    $('#forgot-row').style.display = signup ? 'none' : 'flex';
+    $('#forgot').textContent = phone && state.recover ? 'Recevoir le lien par e-mail' : 'Mot de passe oublié ?';
     $('#consent-email').style.display = signup ? '' : 'none';
     $('#password').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
     $('#submit-email').textContent = signup ? 'Créer mon compte' : 'Se connecter';
@@ -115,6 +118,11 @@
         return;
       }
     }
+    var recoveryEmail = String($('#recovery-email').value || '').trim().toLowerCase();
+    if (phoneNumber && state.mode === 'signup' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
+      showError('email-error', 'Saisis un e-mail de secours valide : il servira si tu oublies ton mot de passe.');
+      return;
+    }
     var btn = $('#submit-email');
     if (state.mode === 'login') {
       if (!password) { showError('email-error', 'Saisis ton mot de passe.'); return; }
@@ -149,7 +157,7 @@
       email: email,
       password: password,
       options: {
-        data: phoneNumber ? Object.assign(consentMetadata(), { signup_phone: phoneNumber }) : consentMetadata(),
+        data: phoneNumber ? Object.assign(consentMetadata(), { signup_phone: phoneNumber, recovery_email: recoveryEmail }) : consentMetadata(),
         emailRedirectTo: siteBase() + 'app.html',
       },
     });
@@ -162,6 +170,11 @@
       goToApp();
       return;
     }
+    var retry = await sb.auth.signInWithPassword({ email: email, password: password });
+    if (retry.data && retry.data.session) {
+      goToApp();
+      return;
+    }
     if (phoneNumber) {
       info('Compte créé', 'Ton compte est prêt. Connecte-toi avec ton numéro et ton mot de passe.');
       return;
@@ -169,7 +182,33 @@
     info('Vérifie ta boîte mail', 'Nous avons envoyé un lien de confirmation à ' + email + '. Ouvre-le pour activer ton compte, puis connecte-toi.');
   }
 
+  async function phoneRecovery() {
+    if (!state.recover) {
+      state.recover = true;
+      render();
+      $('#recovery-email').focus();
+      return;
+    }
+    var phoneNumber = fullPhone();
+    var recoveryEmail = String($('#recovery-email').value || '').trim().toLowerCase();
+    if (!/^\+\d{8,15}$/.test(phoneNumber) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
+      showError('email-error', "Saisis ton numéro et l'e-mail de secours donné à l'inscription.");
+      return;
+    }
+    var btn = $('#forgot');
+    btn.disabled = true;
+    try {
+      await Y.api('/auth/phone-recovery', { method: 'POST', body: { phone: phoneNumber, email: recoveryEmail } });
+      info('Demande envoyée', 'Si ce numéro et cet e-mail correspondent à un compte, tu vas recevoir un lien pour choisir un nouveau mot de passe. Vérifie aussi tes spams.');
+    } catch (error) {
+      showError('email-error', Y.toUserMessage(error, "Le lien n'a pas pu être envoyé. Réessaie dans un instant."));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   async function forgotPassword() {
+    if (state.method === 'phone') return phoneRecovery();
     var email = String($('#email').value || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showError('email-error', "Saisis d'abord ton adresse e-mail, puis touche « Mot de passe oublié ? ».");

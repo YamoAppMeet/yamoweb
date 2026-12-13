@@ -15,6 +15,8 @@
     server_error: 'Le service est momentanément indisponible. Réessaie dans un instant.',
     config_error: "L'application est mal configurée. Contacte le support.",
     missing_token: 'Ta session a expiré. Reconnecte-toi.',
+    email_unavailable: "L'envoi d'e-mails n'est pas encore disponible. Contacte le support Yamo.",
+    invalid_recovery_request: 'Vérifie ton numéro et ton e-mail de secours.',
     invalid_token: 'Ta session a expiré. Reconnecte-toi.',
     unauthorized: 'Ta session a expiré. Reconnecte-toi.',
     forbidden: "Tu n'as pas accès à cette action.",

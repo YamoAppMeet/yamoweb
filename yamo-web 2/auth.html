@@ -70,7 +70,11 @@
               <select id="country" aria-label="Indicatif du pays"></select>
               <input type="tel" id="phone" inputmode="tel" autocomplete="tel-national" placeholder="07 00 00 00 00">
             </div>
-            <div class="hint" id="phone-hint" style="display:none;">Ton numéro sert d'identifiant. Garde bien ton mot de passe : il ne peut pas être réinitialisé par SMS pour le moment.</div>
+            <div class="hint" id="phone-hint" style="display:none;">Ton numéro sert d'identifiant. L'e-mail de secours te permettra de changer ton mot de passe si tu l'oublies.</div>
+          </div>
+          <div class="field" id="f-recovery" style="display:none;">
+            <label for="recovery-email">E-mail de secours</label>
+            <input type="email" id="recovery-email" autocomplete="email" placeholder="toi@exemple.com">
           </div>
           <div class="field">
             <label for="password">Mot de passe</label>
