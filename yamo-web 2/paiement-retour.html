@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paiement reçu · Yamo</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#E88D91">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/web.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="standalone">
+  <div class="standalone-card">
+    <img src="assets/logo.svg" alt="Yamo" width="56" height="56" style="margin:0 auto 14px;">
+    <h2>Paiement reçu</h2>
+    <p>Retourne dans l’application Yamo : ton achat y sera activé dans quelques instants.</p>
+    <a class="btn btn-primary btn-block" id="open-app" href="yamo://payment-callback">Ouvrir l’application</a>
+    <p class="fine">Tu as payé depuis le site ? <a class="link-inline" id="open-web" href="app.html#premium">Retourner sur ton espace</a>.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var reference = params.get('reference') || params.get('trxref') || '';
+  var safe = /^[A-Za-z0-9_.=-]{1,120}$/.test(reference) ? reference : '';
+  var query = safe ? '?reference=' + encodeURIComponent(safe) : '';
+  var deepLink = 'yamo://payment-callback' + query;
+  document.getElementById('open-app').setAttribute('href', deepLink);
+  document.getElementById('open-web').setAttribute('href', 'app.html' + (safe ? '?paiement=1&reference=' + encodeURIComponent(safe) : '') + '#premium');
+  setTimeout(function () { location.href = deepLink; }, 300);
+})();
+</script>
+</body>
+</html>
