@@ -8,6 +8,7 @@ window.YAMO_CONFIG = {
   PRIVACY_URL: 'confidentialite.html',
   CONTACT_EMAIL: 'confidentialite@yamo.pro',
   LEGAL_TERMS_VERSION: '2026-12-12',
+  PHONE_AUTH_ENABLED: false,
 };
 
 (function () {
