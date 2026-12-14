@@ -7,9 +7,9 @@ Le site **yamo.pro** est la version web de Yamo. Il utilise **la même base de d
 | Page | Rôle |
 |---|---|
 | `index.html` | Présentation publique, tarifs, liens vers l'inscription |
-| `auth.html` | Connexion et inscription (e-mail et mot de passe, ou téléphone avec code SMS), mot de passe oublié |
-| `app.html` | Espace membre : profil à compléter, découverte, likes, messages, communautés, statuts, notifications, profil, Premium |
-| `admin.html` | Espace administrateur, réservé aux comptes `is_admin` : membres, signalements, photos, vérifications d'identité, demandes RGPD, notifications, journal d'audit |
+| `auth.html` | Connexion et inscription (e-mail ou numéro de téléphone, avec mot de passe, sans SMS ; e-mail de secours pour les comptes téléphone), mot de passe oublié |
+| `app.html` | Espace membre, aligné sur l'application : profil à compléter, découverte (glisser ou boutons, grille des profils suggérés), likes et Super Likes, messages (texte, photo, vidéo, « Lu »), communautés (membres, rôles, médias Premium), statuts (texte, photo, vidéo), notifications, profil (mode invisible, vérification d'identité, profils bloqués), Premium |
+| `admin.html` | Espace administrateur, réservé aux comptes `is_admin`, au même niveau que l'admin de l'application : membres (recherche, réconciliation des profils), signalements, photos, vérifications d'identité, demandes RGPD, notifications (modèles, segments), journal d'audit (filtres) |
 | `paiement-retour.html` | Page où Paystack renvoie après un paiement fait depuis l'application ; elle rouvre l'app |
 | `cgu.html`, `confidentialite.html` | Textes légaux |
 
@@ -23,6 +23,10 @@ Le site **yamo.pro** est la version web de Yamo. Il utilise **la même base de d
 - `css/style.css` (design d'origine), `css/web.css` (espace membre), `css/admin-web.css` (admin).
 
 Le site ne contient aucune clé secrète. Les droits sont vérifiés par l'API et par la base : un membre ne peut ni se donner Premium, ni lire les données privées des autres, ni ouvrir l'admin.
+
+## Règle d'alignement
+
+Tout ce qu'un membre ou un admin peut faire dans l'application doit aussi être possible sur le site, et inversement. Seule exception voulue : les paiements se font uniquement sur le site.
 
 ## Paiements
 

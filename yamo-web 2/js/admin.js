@@ -24,7 +24,23 @@
   var REPORT_STATUS = { OPEN: 'Ouvert', IN_REVIEW: 'En revue', RESOLVED: 'Résolu', DISMISSED: 'Rejeté' };
   var KYC_STATUS = { PENDING: 'En attente', IN_REVIEW: 'En revue', APPROVED: 'Approuvé', REJECTED: 'Rejeté' };
   var DOC_TYPES = { ID_CARD: 'Carte nationale', PASSPORT: 'Passeport', DRIVERS_LICENSE: 'Permis de conduire' };
-  var SEGMENTS = [['ALL', 'Tous'], ['ACTIVE', 'Actifs'], ['VERIFIED', 'Vérifiés'], ['UNVERIFIED', 'Non vérifiés'], ['PREMIUM', 'Premium'], ['FREE', 'Gratuits'], ['SUSPENDED', 'Suspendus']];
+  var SEGMENTS = [['ALL', 'Tous'], ['ACTIVE', 'Actifs'], ['VERIFIED', 'Vérifiés'], ['UNVERIFIED', 'Non vérifiés'], ['PREMIUM', 'Premium'], ['INVISIBLE_PREMIUM', 'Premium invisibles'], ['FREE', 'Gratuits'], ['SUSPENDED', 'Suspendus']];
+  var TEMPLATES = [
+    { label: 'Rappel vérification', title: 'Vérification du compte requise', message: 'Ton compte n’est pas encore vérifié. Termine ta vérification d’identité pour profiter de toutes les fonctionnalités.' },
+    { label: 'Notification suspension', title: 'Compte suspendu', message: 'Ton compte a été suspendu temporairement après une vérification de sécurité. Contacte l’équipe Yamo pour en savoir plus.' },
+    { label: 'Offre Premium', title: 'Passe Premium', message: 'Profite du mode invisible, des messages illimités et des boosts avancés avec Premium.' },
+    { label: 'Rappel sécurité', title: 'Rappel des règles de la communauté', message: 'Merci de respecter la charte Yamo. Un comportement contraire aux règles peut entraîner une suspension.' },
+  ];
+  var KYC_REASONS = ['Document illisible ou flou', 'Le selfie ne correspond pas au document', 'Document expiré', 'Document non accepté'];
+  var AUDIT_FILTERS = [['ALL', 'Toutes'], ['USER_DELETE_ADMIN', 'Suppressions admin'], ['USER_DELETE_PRIVACY', 'Suppressions RGPD']];
+  var AUDIT_LABELS = {
+    USER_DELETE_ADMIN: 'Suppression admin',
+    USER_DELETE_PRIVACY: 'Suppression RGPD',
+    USER_SUSPEND: 'Suspension',
+    USER_UNSUSPEND: 'Réactivation',
+    REPORTS_VIEW: 'Consultation des signalements',
+    KYC_DOCUMENTS_VIEW: 'Consultation de documents KYC',
+  };
 
   var PAGES = {
     dashboard: { title: 'Tableau de bord', sub: 'Vue d’ensemble de Yamo.', icon: 'sparkle' },
@@ -105,15 +121,26 @@
   async function viewDashboard(view) {
     var s = await api('/admin/stats');
     var u = s.users, k = s.kyc, m = s.moderation, p = s.privacy, plans = s.premiumByPlan || {};
-    view.innerHTML = '<h3 class="ad-h">Membres</h3><div class="kpi-grid">'
-      + kpi('Comptes', u.total) + kpi('Actifs', u.active) + kpi('Suspendus', u.suspended, u.suspended ? 'warn' : '')
-      + kpi('Vérifiés', u.verified) + kpi('Premium', u.premium) + kpi('Gratuits', u.free) + '</div>'
-      + '<h3 class="ad-h">Abonnements actifs par formule</h3><div class="kpi-grid">'
-      + kpi('1 mois', plans.MONTHLY) + kpi('3 mois', plans.QUARTERLY) + kpi('6 mois', plans.BIANNUAL) + kpi('12 mois', plans.ANNUAL) + '</div>'
-      + '<h3 class="ad-h">À traiter</h3><div class="kpi-grid">'
+    var shortcut = function (page, label) { return '<button class="btn btn-ghost btn-sm" data-go="' + page + '">' + esc(label) + '</button>'; };
+    view.innerHTML = '<h3 class="ad-h">À traiter</h3><div class="kpi-grid">'
       + kpi('Signalements ouverts', m.reportsOpen, m.reportsOpen ? 'warn' : '') + kpi('Signalements en revue', m.reportsInReview)
-      + kpi('Vérifications en attente', k.pending, k.pending ? 'warn' : '') + kpi('Demandes RGPD ouvertes', p.open, p.open ? 'warn' : '') + '</div>'
+      + kpi('Vérifications en attente', k.pending, k.pending ? 'warn' : '') + kpi('Vérifications en revue', k.inReview, k.inReview ? 'warn' : '')
+      + kpi('Demandes RGPD ouvertes', p.open, p.open ? 'warn' : '') + kpi('Demandes RGPD en cours', p.inProgress) + '</div>'
+      + '<div class="ad-shortcuts">' + shortcut('reports', 'Signalements') + shortcut('photos', 'Photos') + shortcut('kyc', 'Vérifications') + shortcut('privacy', 'Demandes RGPD') + shortcut('broadcast', 'Messages') + '</div>'
+      + '<h3 class="ad-h">Membres</h3><div class="kpi-grid">'
+      + kpi('Comptes', u.total) + kpi('Actifs', u.active) + kpi('Suspendus', u.suspended, u.suspended ? 'warn' : '')
+      + kpi('Vérifiés', u.verified) + kpi('Non vérifiés', u.unverified) + kpi('Premium', u.premium) + kpi('Premium invisibles', u.invisiblePremium) + kpi('Gratuits', u.free) + kpi('Admins', u.admins) + '</div>'
+      + (s.integrity ? '<h3 class="ad-h">Cohérence des comptes</h3><div class="kpi-grid">' + kpi('Comptes de connexion', s.integrity.authUsersTotal) + kpi('Comptes sans profil', s.integrity.authUsersWithoutProfile, s.integrity.authUsersWithoutProfile ? 'warn' : '') + '</div>' : '')
+      + '<h3 class="ad-h">Abonnements actifs par formule</h3><div class="kpi-grid">'
+      + kpi('1 mois', plans.MONTHLY) + kpi('3 mois', plans.QUARTERLY) + kpi('6 mois', plans.BIANNUAL) + kpi('12 mois', plans.ANNUAL) + (plans.UNKNOWN ? kpi('Non classé', plans.UNKNOWN) : '') + '</div>'
+      + '<h3 class="ad-h">Vérifications d’identité</h3><div class="kpi-grid">'
+      + kpi('En attente', k.pending) + kpi('En revue', k.inReview) + kpi('Approuvées', k.approved) + kpi('Refusées', k.rejected) + kpi('Demandes sur 7 jours', k.requestsLast7Days) + '</div>'
+      + '<h3 class="ad-h">Signalements</h3><div class="kpi-grid">'
+      + kpi('Ouverts', m.reportsOpen) + kpi('En revue', m.reportsInReview) + kpi('Résolus', m.reportsResolved) + kpi('Rejetés', m.reportsDismissed) + '</div>'
+      + '<h3 class="ad-h">Demandes RGPD</h3><div class="kpi-grid">'
+      + kpi('Ouvertes', p.open) + kpi('En cours', p.inProgress) + kpi('Résolues', p.resolved) + kpi('Rejetées', p.rejected) + '</div>'
       + '<p class="fine">Mis à jour le ' + esc(date(s.generatedAt)) + '.</p>';
+    $$('[data-go]', view).forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
   }
 
   function badge(text, tone) { return '<span class="ad-badge ' + (tone || '') + '">' + esc(text) + '</span>'; }
@@ -129,13 +156,16 @@
         if (filter === 'PREMIUM' && !u.is_premium) return false;
         if (filter === 'UNVERIFIED' && u.is_verified) return false;
         if (filter === 'ADMINS' && !u.is_admin) return false;
-        return !q || String(u.name || '').toLowerCase().indexOf(q) !== -1 || String(u.city || '').toLowerCase().indexOf(q) !== -1 || String(u.id).indexOf(q) === 0;
+        var phone = String(u.phone || '').replace(/\s/g, '');
+        var qPhone = q.replace(/\s/g, '');
+        return !q || String(u.name || '').toLowerCase().indexOf(q) !== -1 || String(u.city || '').toLowerCase().indexOf(q) !== -1
+          || String(u.email || '').toLowerCase().indexOf(q) !== -1 || (qPhone && phone.indexOf(qPhone) !== -1) || String(u.id).indexOf(q) === 0;
       });
       $('#u-list', view).innerHTML = list.length ? '<table class="ad-table"><thead><tr><th>Membre</th><th>Ville</th><th>Statut</th><th>Inscrit le</th><th></th></tr></thead><tbody>'
         + list.map(function (u) {
-          return '<tr><td><div class="ad-user"><img src="' + esc(Y.photoOf(u)) + '" alt=""><div><strong>' + esc(u.name || 'Sans nom') + (u.age ? ', ' + u.age : '') + '</strong><small>' + esc(u.id) + '</small></div></div></td>'
+          return '<tr><td><div class="ad-user"><img src="' + esc(Y.photoOf(u)) + '" alt=""><div><strong>' + esc(u.name || 'Sans nom') + (u.age ? ', ' + u.age : '') + '</strong><small>' + esc([u.phone, u.email].filter(Boolean).join(' · ') || '') + '</small><small>' + esc(u.id) + '</small></div></div></td>'
             + '<td>' + esc(u.city || '—') + '</td>'
-            + '<td>' + (u.is_admin ? badge('Admin', 'teal') : '') + (u.suspended_at ? badge('Suspendu', 'red') : '') + (u.is_premium ? badge('Premium', 'gold') : '') + (u.is_verified ? badge('Vérifié', 'green') : '') + (!u.onboarding_completed ? badge('Profil incomplet') : '') + '</td>'
+            + '<td>' + (u.is_admin ? badge('Admin', 'teal') : '') + (u.suspended_at ? badge('Suspendu', 'red') : '') + (u.is_premium ? badge('Premium', 'gold') : '') + (u.is_verified ? badge('Vérifié', 'green') : badge('Non vérifié')) + (u.photo_review_status === 'PENDING' ? badge('En revue', 'gold') : '') + (!u.onboarding_completed ? badge('Profil incomplet') : '') + '</td>'
             + '<td>' + esc(date(u.created_at)) + '</td>'
             + '<td class="ad-actions">' + (u.is_admin ? '' : '<button class="btn btn-ghost btn-sm" data-sus="' + u.id + '">' + (u.suspended_at ? 'Réactiver' : 'Suspendre') + '</button><button class="btn btn-danger btn-sm" data-del="' + u.id + '">Supprimer</button>') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<div class="empty-block"><p>Aucun membre pour ce filtre.</p></div>';
@@ -143,8 +173,25 @@
       $$('[data-del]', view).forEach(function (b) { b.addEventListener('click', function () { deleteUser(users.filter(function (u) { return u.id === b.getAttribute('data-del'); })[0]); }); });
     };
     var filters = [['ALL', 'Tous'], ['SUSPENDED', 'Suspendus'], ['PREMIUM', 'Premium'], ['UNVERIFIED', 'Non vérifiés'], ['ADMINS', 'Admins']];
-    view.innerHTML = '<div class="ad-toolbar"><input id="u-q" placeholder="Rechercher par nom, ville ou identifiant" value="' + esc(query) + '">'
-      + '<div class="likes-tabs">' + filters.map(function (f) { return '<button class="chip' + (filter === f[0] ? ' active' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div><div id="u-list"></div>';
+    var counts = {
+      ALL: users.length,
+      SUSPENDED: users.filter(function (u) { return u.suspended_at; }).length,
+      PREMIUM: users.filter(function (u) { return u.is_premium; }).length,
+      UNVERIFIED: users.filter(function (u) { return !u.is_verified; }).length,
+      ADMINS: users.filter(function (u) { return u.is_admin; }).length,
+    };
+    $('#page-actions').insertAdjacentHTML('afterbegin', '<button class="btn btn-ghost btn-sm" id="u-reconcile" title="Crée les profils manquants des comptes de connexion">Réconcilier les profils</button>');
+    $('#u-reconcile').addEventListener('click', async function () {
+      var btn = this;
+      Y.setBusy(btn, true);
+      try {
+        var r = await api('/admin/users/reconcile-profiles', { method: 'POST' });
+        Y.toast(r.createdCount ? r.createdCount + ' profil(s) manquant(s) créé(s).' : 'Aucun profil manquant.');
+        go('users');
+      } catch (error) { Y.setBusy(btn, false); fail(error, 'Réconciliation impossible.'); }
+    });
+    view.innerHTML = '<div class="ad-toolbar"><input id="u-q" placeholder="Rechercher par nom, ville, téléphone, e-mail ou identifiant" value="' + esc(query) + '">'
+      + '<div class="likes-tabs">' + filters.map(function (f) { return '<button class="chip' + (filter === f[0] ? ' active' : '') + '" data-f="' + f[0] + '">' + f[1] + ' <span class="n">' + counts[f[0]] + '</span></button>'; }).join('') + '</div></div><div id="u-list"></div>';
     $('#u-q', view).addEventListener('input', function (e) { query = S.userQuery = e.target.value; render(); });
     $$('[data-f]', view).forEach(function (b) {
       b.addEventListener('click', function () { filter = S.userFilter = b.getAttribute('data-f'); $$('[data-f]', view).forEach(function (x) { x.classList.toggle('active', x === b); }); render(); });
@@ -152,17 +199,17 @@
     render();
   }
 
-  async function toggleSuspend(u) {
+  async function toggleSuspend(u, back) {
     if (u.suspended_at) {
       var ok = await Y.confirmDialog('Réactiver ' + (u.name || 'ce membre'), 'Son numéro et son e-mail ne seront plus bloqués.', 'Réactiver');
       if (!ok) return;
-      try { await api('/admin/users/' + u.id + '/suspend', { method: 'PUT', body: { suspend: false } }); Y.toast('Compte réactivé.'); go('users'); }
+      try { await api('/admin/users/' + u.id + '/suspend', { method: 'PUT', body: { suspend: false } }); Y.toast('Compte réactivé.'); go(back || 'users'); }
       catch (error) { fail(error, 'Action impossible.'); }
       return;
     }
     var reason = await Y.chooseDialog('Suspendre ' + (u.name || 'ce membre'), 'Le motif sera affiché au membre. Son numéro et son e-mail ne pourront plus servir à créer un compte pendant 2 ans.', SUSPENSION_REASONS.map(function (r) { return { label: r, value: r, danger: true }; }));
-    if (!reason) return;
-    try { await api('/admin/users/' + u.id + '/suspend', { method: 'PUT', body: { suspend: true, reason: reason } }); Y.toast('Compte suspendu.'); go('users'); }
+    if (!reason) { if (back) go(back); return; }
+    try { await api('/admin/users/' + u.id + '/suspend', { method: 'PUT', body: { suspend: true, reason: reason } }); Y.toast('Compte suspendu.'); go(back || 'users'); }
     catch (error) { fail(error, 'Action impossible.'); }
   }
 
@@ -191,41 +238,67 @@
             + (status === 'OPEN' ? '<button class="btn btn-ghost btn-sm" data-rv="' + r.id + '" data-to="IN_REVIEW">En revue</button>' : '')
             + '<button class="btn btn-primary btn-sm" data-rv="' + r.id + '" data-to="RESOLVED">Résolu</button>'
             + '<button class="btn btn-ghost btn-sm" data-rv="' + r.id + '" data-to="DISMISSED">Rejeter</button>'
-            + (r.reported_user ? '<button class="btn btn-danger btn-sm" data-sus-user="' + r.reported_user.id + '" data-name="' + esc(r.reported_user.name) + '">Suspendre le membre</button>' : '')
+            + (r.target_type === 'COMMUNITY_MESSAGE' ? '<button class="btn btn-ghost btn-sm" data-rv="' + r.id + '" data-to="RESOLVED" data-remove="1">Résoudre + retirer le contenu</button>' : '')
+            + (r.reported_user ? '<button class="btn btn-danger btn-sm" data-rv="' + r.id + '" data-to="RESOLVED" data-suspend="' + r.reported_user.id + '" data-name="' + esc(r.reported_user.name) + '">Résoudre + suspendre</button>' : '')
             + '</div>' : '') + '</div>';
       }).join('') + '</div>' : '<div class="empty-block"><p>Aucun signalement pour ce filtre.</p></div>');
     $$('[data-st]', view).forEach(function (b) { b.addEventListener('click', function () { S.reportStatus = b.getAttribute('data-st'); go('reports'); }); });
     $$('[data-rv]', view).forEach(function (b) {
       b.addEventListener('click', async function () {
-        try { await api('/admin/reports/' + b.getAttribute('data-rv') + '/review', { method: 'POST', body: { status: b.getAttribute('data-to') } }); Y.toast('Signalement mis à jour.'); go('reports'); }
-        catch (error) { fail(error, 'Action impossible.'); }
+        var suspendId = b.getAttribute('data-suspend');
+        var remove = b.getAttribute('data-remove') === '1';
+        if (remove) {
+          var ok = await Y.confirmDialog('Retirer le contenu', 'Le message signalé sera retiré de la communauté et le signalement passera en « Résolu ».', 'Retirer', { danger: true });
+          if (!ok) return;
+        }
+        try {
+          await api('/admin/reports/' + b.getAttribute('data-rv') + '/review', { method: 'POST', body: { status: b.getAttribute('data-to'), removeMessageContent: remove, suspendReportedUser: !!suspendId } });
+          Y.toast('Signalement mis à jour.');
+          if (suspendId) { await toggleSuspend({ id: suspendId, name: b.getAttribute('data-name'), suspended_at: null }, 'reports'); return; }
+          go('reports');
+        } catch (error) { fail(error, 'Action impossible.'); }
       });
-    });
-    $$('[data-sus-user]', view).forEach(function (b) {
-      b.addEventListener('click', function () { toggleSuspend({ id: b.getAttribute('data-sus-user'), name: b.getAttribute('data-name'), suspended_at: null }); });
     });
   }
 
   async function viewPhotos(view) {
-    var res = await api('/admin/photo-reviews?status=PENDING&limit=60');
-    var list = res.reviews || [];
-    view.innerHTML = list.length ? '<div class="people-grid">' + list.map(function (r) {
-      return '<div class="ad-photo"><img src="' + esc(r.photo_url) + '" alt=""><div class="ad-photo-meta"><strong>' + esc(r.user ? r.user.name : 'Membre') + '</strong><small>' + esc(date(r.created_at)) + '</small>'
-        + '<div class="lc-actions"><button class="btn btn-primary btn-sm" data-ph="' + r.id + '" data-to="APPROVED">Valider</button><button class="btn btn-danger btn-sm" data-ph="' + r.id + '" data-to="REJECTED">Refuser</button></div></div></div>';
-    }).join('') + '</div>' : '<div class="empty-block"><p>Aucune photo en attente.</p></div>';
-    $$('[data-ph]', view).forEach(function (b) {
-      b.addEventListener('click', async function () {
-        try { await api('/admin/photo-reviews/' + b.getAttribute('data-ph') + '/review', { method: 'POST', body: { status: b.getAttribute('data-to') } }); go('photos'); }
-        catch (error) { fail(error, 'Action impossible.'); }
+    var page = 1;
+    var all = [];
+    var load = async function () {
+      var res = await api('/admin/photo-reviews?status=PENDING&limit=60&page=' + page);
+      all = all.concat(res.reviews || []);
+      render(!!res.hasMore);
+    };
+    var render = function (hasMore) {
+      view.innerHTML = all.length ? '<div class="people-grid">' + all.map(function (r) {
+        return '<div class="ad-photo" data-card="' + esc(r.id) + '"><img src="' + esc(r.photo_url) + '" alt=""><div class="ad-photo-meta"><strong>' + esc(r.user ? r.user.name : 'Membre') + '</strong><small>' + esc(date(r.created_at)) + '</small>'
+          + '<div class="lc-actions"><button class="btn btn-primary btn-sm" data-ph="' + esc(r.id) + '" data-to="APPROVED">Valider</button><button class="btn btn-danger btn-sm" data-ph="' + esc(r.id) + '" data-to="REJECTED">Refuser</button></div></div></div>';
+      }).join('') + '</div>' + (hasMore ? '<div class="center" style="margin-top:18px;"><button class="btn btn-ghost btn-sm" id="ph-more">Charger plus</button></div>' : '') : '<div class="empty-block"><p>Aucune photo en attente.</p></div>';
+      $$('[data-ph]', view).forEach(function (b) {
+        b.addEventListener('click', async function () {
+          var id = b.getAttribute('data-ph');
+          try {
+            await api('/admin/photo-reviews/' + id + '/review', { method: 'POST', body: { status: b.getAttribute('data-to') } });
+            all = all.filter(function (x) { return x.id !== id; });
+            render(hasMore);
+          } catch (error) { fail(error, 'Action impossible.'); }
+        });
       });
-    });
+      var more = $('#ph-more', view);
+      if (more) more.addEventListener('click', async function () {
+        Y.setBusy(more, true);
+        page += 1;
+        try { await load(); } catch (error) { page -= 1; Y.setBusy(more, false); fail(error, 'Impossible de charger plus de photos.'); }
+      });
+    };
+    await load();
   }
 
   async function viewKyc(view) {
     var status = S.kycStatus || 'PENDING';
     var res = await api('/admin/kyc/requests?status=' + status);
     var list = res.requests || [];
-    view.innerHTML = '<div class="likes-tabs">' + ['PENDING', 'APPROVED', 'REJECTED'].map(function (k) { return '<button class="chip' + (status === k ? ' active' : '') + '" data-st="' + k + '">' + KYC_STATUS[k] + '</button>'; }).join('') + '</div>'
+    view.innerHTML = '<div class="likes-tabs">' + ['PENDING', 'IN_REVIEW', 'APPROVED', 'REJECTED'].map(function (k) { return '<button class="chip' + (status === k ? ' active' : '') + '" data-st="' + k + '">' + KYC_STATUS[k] + '</button>'; }).join('') + '</div>'
       + (list.length ? '<div class="list-cards">' + list.map(function (r) {
         return '<div class="list-card col" data-card="' + r.id + '"><div class="lc-body"><strong>' + esc(r.user.name) + ' · ' + esc(DOC_TYPES[r.document_type] || r.document_type) + '</strong>'
           + '<small>Envoyé le ' + esc(date(r.submitted_at)) + (r.reviewed_at ? ' · traité le ' + esc(date(r.reviewed_at)) : '') + '</small>'
@@ -250,16 +323,26 @@
       try { await api('/admin/kyc/requests/' + id + '/review', { method: 'POST', body: { decision: decision, reason: reason } }); Y.toast(decision === 'APPROVED' ? 'Identité validée.' : 'Demande refusée.'); go('kyc'); }
       catch (error) { fail(error, 'Action impossible.'); }
     };
-    $$('[data-ok]', view).forEach(function (b) { b.addEventListener('click', function () { review(b.getAttribute('data-ok'), 'APPROVED'); }); });
+    $$('[data-ok]', view).forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var ok = await Y.confirmDialog('Approuver la vérification', 'Le membre recevra le badge « Vérifié ».', 'Approuver');
+        if (ok) review(b.getAttribute('data-ok'), 'APPROVED');
+      });
+    });
     $$('[data-ko]', view).forEach(function (b) {
       b.addEventListener('click', async function () {
-        var reason = await Y.chooseDialog('Motif du refus', 'Le motif est communiqué au membre.', [
-          { label: 'Document illisible ou flou', value: 'Document illisible ou flou' },
-          { label: 'Le selfie ne correspond pas au document', value: 'Le selfie ne correspond pas au document' },
-          { label: 'Document expiré', value: 'Document expiré' },
-          { label: 'Document non accepté', value: 'Document non accepté' },
-        ]);
-        if (reason) review(b.getAttribute('data-ko'), 'REJECTED', reason);
+        var id = b.getAttribute('data-ko');
+        var m = Y.openModal('<h3 class="modal-title">Motif du refus</h3><p class="modal-text">Le motif est communiqué au membre.</p>'
+          + '<div class="choice-stack">' + KYC_REASONS.map(function (r, i) { return '<button class="btn btn-ghost btn-block btn-sm" data-kr="' + i + '">' + esc(r) + '</button>'; }).join('') + '</div>'
+          + '<div class="field" style="margin-top:12px;"><label for="kr-free">Autre motif</label><textarea id="kr-free" rows="3" maxlength="500" placeholder="Explique au membre ce qui ne va pas"></textarea></div>'
+          + '<p class="form-error" id="kr-err"></p><div class="modal-actions"><button class="btn btn-danger btn-sm" id="kr-go">Refuser avec ce motif</button></div>');
+        $$('[data-kr]', m.root).forEach(function (x) { x.addEventListener('click', function () { $('#kr-free', m.root).value = KYC_REASONS[Number(x.getAttribute('data-kr'))]; }); });
+        $('#kr-go', m.root).addEventListener('click', function () {
+          var reason = $('#kr-free', m.root).value.trim();
+          if (!reason) { $('#kr-err', m.root).textContent = 'Choisis ou écris un motif.'; return; }
+          Y.closeModal();
+          review(id, 'REJECTED', reason);
+        });
       });
     });
   }
@@ -272,7 +355,7 @@
       + (list.length ? '<div class="list-cards">' + list.map(function (r) {
         var open = r.status === 'OPEN' || r.status === 'IN_PROGRESS';
         return '<div class="list-card col"><div class="lc-body"><strong>' + (r.request_type === 'DELETE' ? 'Suppression de compte' : 'Export des données') + ' · ' + esc(label[r.status] || r.status) + '</strong><small>Membre ' + esc(r.user_id) + ' · reçue le ' + esc(date(r.created_at)) + '</small></div>'
-          + (open ? '<div class="lc-actions">' + (r.request_type === 'DELETE' ? '<button class="btn btn-danger btn-sm" data-exec="' + r.id + '">Supprimer le compte</button>' : '<button class="btn btn-primary btn-sm" data-done="' + r.id + '">Marquer traitée</button>') + '<button class="btn btn-ghost btn-sm" data-rej="' + r.id + '">Refuser</button></div>' : '') + '</div>';
+          + (open ? '<div class="lc-actions">' + (r.status === 'OPEN' ? '<button class="btn btn-ghost btn-sm" data-prog="' + r.id + '">En cours</button>' : '') + (r.request_type === 'DELETE' ? '<button class="btn btn-danger btn-sm" data-exec="' + r.id + '">Supprimer le compte</button>' : '<button class="btn btn-primary btn-sm" data-done="' + r.id + '">Marquer traitée</button>') + '<button class="btn btn-ghost btn-sm" data-rej="' + r.id + '">Refuser</button></div>' : '') + '</div>';
       }).join('') + '</div>' : '<div class="empty-block"><p>Aucune demande.</p></div>');
     var resolve = async function (id, body, message) {
       try { await api('/admin/privacy-requests/' + id + '/resolve', { method: 'POST', body: body }); Y.toast(message); go('privacy'); }
@@ -284,6 +367,7 @@
         if (ok) resolve(b.getAttribute('data-exec'), { status: 'RESOLVED', executeDelete: true, reason: 'Demande de suppression' }, 'Compte supprimé.');
       });
     });
+    $$('[data-prog]', view).forEach(function (b) { b.addEventListener('click', function () { resolve(b.getAttribute('data-prog'), { status: 'IN_PROGRESS' }, 'Demande passée en cours.'); }); });
     $$('[data-done]', view).forEach(function (b) { b.addEventListener('click', function () { resolve(b.getAttribute('data-done'), { status: 'RESOLVED' }, 'Demande traitée.'); }); });
     $$('[data-rej]', view).forEach(function (b) { b.addEventListener('click', function () { resolve(b.getAttribute('data-rej'), { status: 'REJECTED' }, 'Demande refusée.'); }); });
   }
@@ -291,17 +375,26 @@
   async function viewBroadcast(view) {
     var history = (await api('/admin/messages/history')).campaigns || [];
     view.innerHTML = '<div class="profile-layout-web"><section class="card-section"><h3>Nouvelle notification</h3>'
+      + '<div class="field"><label>Modèles</label><div class="likes-tabs">' + TEMPLATES.map(function (t, i) { return '<button type="button" class="chip" data-tpl="' + i + '">' + esc(t.label) + '</button>'; }).join('') + '</div></div>'
       + '<div class="field"><label for="b-seg">Destinataires</label><select id="b-seg">' + SEGMENTS.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('') + '</select><div class="hint" id="b-count"></div></div>'
       + '<div class="field"><label for="b-title">Titre</label><input id="b-title" maxlength="120" placeholder="Ex. : Information importante"></div>'
       + '<div class="field"><label for="b-msg">Message</label><textarea id="b-msg" rows="5" maxlength="2000" placeholder="Écris le message à envoyer"></textarea></div>'
       + '<p class="form-error" id="b-err"></p><button class="btn btn-primary" id="b-send">Envoyer</button></section>'
       + '<section class="card-section"><h3>Historique</h3>' + (history.length ? '<div class="list-cards">' + history.map(function (c) {
-        return '<div class="list-card col"><div class="lc-body"><strong>' + esc(c.title) + '</strong><p>' + esc(c.message) + '</p><small>' + esc(date(c.sentAt)) + ' · ' + c.recipientCount + ' destinataire(s) · ' + esc(c.segment) + '</small></div></div>';
+        return '<div class="list-card col"><div class="lc-body"><strong>' + esc(c.title) + '</strong><p>' + esc(c.message) + '</p><small>' + esc(date(c.sentAt)) + ' · ' + esc(c.recipientCount) + ' destinataire(s)' + (c.readCount ? ' · ' + esc(c.readCount) + ' lecture(s)' : '') + ' · ' + esc((SEGMENTS.filter(function (x) { return x[0] === c.segment; })[0] || [0, c.segment])[1]) + '</small></div></div>';
       }).join('') + '</div>' : '<p class="muted">Aucune campagne envoyée.</p>') + '</section></div>';
     var updateCount = async function () {
       try { var a = await api('/admin/messages/audience?segment=' + $('#b-seg').value); $('#b-count').textContent = a.recipientCount + ' membre(s) concerné(s)'; }
       catch (e) { $('#b-count').textContent = ''; }
     };
+    $$('[data-tpl]', view).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = TEMPLATES[Number(b.getAttribute('data-tpl'))];
+        $('#b-title').value = t.title;
+        $('#b-msg').value = t.message;
+        $$('[data-tpl]', view).forEach(function (x) { x.classList.toggle('active', x === b); });
+      });
+    });
     $('#b-seg').addEventListener('change', updateCount);
     updateCount();
     $('#b-send').addEventListener('click', async function () {
@@ -311,18 +404,25 @@
       if (!ok) return;
       try {
         await api('/admin/messages/broadcast', { method: 'POST', body: { segment: $('#b-seg').value, title: $('#b-title').value.trim(), message: message } });
-        Y.toast('Notification envoyée.');
+        Y.toast('Notification envoyée (push et notification dans l’espace membre).');
         go('broadcast');
       } catch (error) { $('#b-err').textContent = Y.toUserMessage(error, 'Envoi impossible.'); }
     });
   }
 
   async function viewAudit(view) {
-    var logs = (await api('/admin/audit-logs?limit=200')).logs || [];
-    view.innerHTML = logs.length ? '<table class="ad-table"><thead><tr><th>Date</th><th>Action</th><th>Administrateur</th><th>Membre</th><th>Motif</th></tr></thead><tbody>'
+    var filter = S.auditFilter || 'ALL';
+    var logs = (await api('/admin/audit-logs?limit=200' + (filter === 'ALL' ? '' : '&action=' + encodeURIComponent(filter)))).logs || [];
+    var detail = function (l) {
+      var md = l.metadata || {};
+      return [md.source || md.origin ? 'Origine : ' + (md.source || md.origin) : '', md.request_id ? 'Requête : ' + md.request_id : '', md.ip ? 'IP : ' + md.ip : '', md.user_agent ? 'Navigateur : ' + md.user_agent : ''].filter(Boolean).join(' · ');
+    };
+    view.innerHTML = '<div class="likes-tabs">' + AUDIT_FILTERS.map(function (f) { return '<button class="chip' + (filter === f[0] ? ' active' : '') + '" data-af="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>'
+      + (logs.length ? '<table class="ad-table"><thead><tr><th>Date</th><th>Action</th><th>Administrateur</th><th>Membre</th><th>Motif</th><th>Détails</th></tr></thead><tbody>'
       + logs.map(function (l) {
-        return '<tr><td>' + esc(date(l.created_at)) + '</td><td>' + esc(l.action) + '</td><td>' + esc(l.admin ? l.admin.name : '—') + '</td><td>' + esc(l.target_user ? l.target_user.name : '—') + '</td><td>' + esc(l.reason || '') + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty-block"><p>Aucune action enregistrée.</p></div>';
+        return '<tr><td>' + esc(date(l.created_at)) + '</td><td>' + esc(AUDIT_LABELS[l.action] || l.action) + '</td><td>' + esc(l.admin ? l.admin.name : '—') + '</td><td>' + esc(l.target_user ? l.target_user.name : '—') + '</td><td>' + esc(l.reason || '') + '</td><td class="ad-small">' + esc(detail(l)) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="empty-block"><p>Aucune action enregistrée.</p></div>');
+    $$('[data-af]', view).forEach(function (b) { b.addEventListener('click', function () { S.auditFilter = b.getAttribute('data-af'); go('audit'); }); });
   }
 
   boot();

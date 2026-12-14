@@ -246,7 +246,29 @@
     goToApp();
   }
 
+  function addPasswordToggles() {
+    $$('input[type="password"]').forEach(function (input) {
+      var wrap = document.createElement('div');
+      wrap.className = 'pw-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle';
+      btn.textContent = 'Afficher';
+      btn.setAttribute('aria-label', 'Afficher le mot de passe');
+      btn.addEventListener('click', function () {
+        var hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        btn.textContent = hidden ? 'Masquer' : 'Afficher';
+        btn.setAttribute('aria-label', hidden ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
   function init() {
+    addPasswordToggles();
     $('#country').innerHTML = C.LIST.filter(function (c) { return c.dial !== '+'; }).map(function (c) {
       return '<option value="' + c.code + '">' + c.flag + ' ' + c.dial + '</option>';
     }).join('');
