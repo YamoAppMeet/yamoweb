@@ -1,7 +1,7 @@
 /* Service worker : permet d'installer Yamo comme une app.
    Réseau d'abord : on sert toujours la dernière version du site,
    le cache ne sert qu'en cas de coupure réseau. */
-const CACHE = 'yamo-v6';
+const CACHE = 'yamo-v7';
 const FILES = [
   './', './index.html', './app.html', './auth.html', './admin.html', './cgu.html', './confidentialite.html', './paiement-retour.html',
   './css/style.css', './css/web.css', './css/admin-web.css', './css/tablet.css',

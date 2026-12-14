@@ -49,6 +49,8 @@
     empty_status: 'Le statut est vide.',
     status_expired: 'Ce statut a expiré.',
     status_not_found: 'Ce statut a expiré.',
+    invalid_status_id: 'Ce statut est introuvable.',
+    invalid_target: 'Ce profil est introuvable.',
     cannot_like_own_status: 'Tu ne peux pas aimer ton propre statut.',
     unsupported_status_type: "Ce type de statut n'est pas pris en charge.",
     community_not_found: 'Communauté introuvable.',
